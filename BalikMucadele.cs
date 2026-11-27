@@ -8,40 +8,30 @@ public class BalikMucadele : MonoBehaviour
     public enum BalikKarakteri { DipBasanSazangiller, SuUstuAkrobatik }
     public enum MucadeleFazlari { Beklemede, IlkSok_Kortorpido, Fisekliyor, SagaSolaZikzak, YorulduBaygin }
 
-    [Header("🐟 KARAKTER VE TÜR")]
+    
     public BalikKarakteri karakter = BalikKarakteri.DipBasanSazangiller;
     public MucadeleFazlari mevcutDurum = MucadeleFazlari.Beklemede;
-
-    [Header("⚖️ BALIK BOYUT, KİLO VE BASMA GÜCÜ")]
-    [Tooltip("Modelin standart boyutu (Sazan: 0.23, Barbus: 0.10, Şiraz/İsrail: 0.12)")]
+    
     public float referansScale = 0.23f;
 
-    [Tooltip("Standart boyuttaki kilosu (Sazan: 3.5, Barbus: 1.5, Gümüş: 0.15)")]
     public float referansKilo = 3.5f;
 
-    [Tooltip("Balığın basma ve kalama alma gücü (Sazan: 10, Barbus: 12, İsrail: 2.5, Gümüş: 0)")]
     public float kalamaGucu = 10f;
 
-    [Header("📏 ZEKÂ VE MESAFE AYARLARI")]
     public float kiyiPanikMesafesi = 8f;
     public float derinSularMesafesi = 8f;
-
-    [Header("🌍 SU FİZİĞİ VE HAVA SINIRI")]
+    
     public float suSeviyesi = 9.83f;
     public float minZeminMesafe = 0.5f;
 
-    [Header("💪 STAMİNA VE DİNLENME SİSTEMİ")]
-    public float maxStamina = 100f;
     public float mevcutStamina;
     public float yorulmaHizi = 5f;
     public float dinlenmeHizi = 5f;
 
-    [Header("🎣 AKSİYON GÜÇLERİ")]
     public float fisekGucu = 60f;
     public float sapmaGucu = 40f;
     public float yorgunYuzmeGucu = 6f;
 
-    [Header("🦈 ÇIRPINMA (KAFA SALLAMA) SİSTEMİ")]
     public float cirpinmaHizi = 15f;
     public float cirpinmaSiddeti = 15f;
 
@@ -77,7 +67,6 @@ public class BalikMucadele : MonoBehaviour
     private float yumusakDalisSiddeti = -0.2f;
     private float yumusakXAci = 0f;
 
-    // 🎯 ARAF KONTROLÜ: Gövde suda ama kafa (agizNoktasi) sudan dışarı çıkmış mı?
     private bool araftaMi = false;
 
     void Start()
@@ -164,7 +153,6 @@ public class BalikMucadele : MonoBehaviour
                              mevcutDurum == MucadeleFazlari.IlkSok_Kortorpido ||
                              mevcutDurum == MucadeleFazlari.SagaSolaZikzak);
 
-        // 🎯 Araftayken de (kafası sudan çıktığında) ara ara kafa atabilmesi için sayaç çalışır
         if (aktifYuzuyor || araftaMi)
         {
             if (aktifCirpinmaSuresi > 0f)
@@ -219,7 +207,6 @@ public class BalikMucadele : MonoBehaviour
         bool suAltinda = transform.position.y < suSeviyesi;
         float derinlik = suSeviyesi - transform.position.y;
 
-        // 🎯 ARAF TESPİTİ: Gövde su altında ama kafa (agizNoktasi) su seviyesinin üstünde!
         araftaMi = suAltinda && (agizNoktasi.position.y > suSeviyesi);
 
         SpringJoint kancaEklemi = GetComponent<SpringJoint>();
@@ -265,7 +252,7 @@ public class BalikMucadele : MonoBehaviour
         }
 
         // ==============================================================================
-        // 🎯 2. SU ALTINDA MÜCADELE (VE ARAF NOKTASI KONTROLÜ)
+        // 🎯 2. SU ALTINDA MÜCADELE 
         // ==============================================================================
         rb.useGravity = false;
         rb.linearDamping = araftaMi ? 3.5f : ((gercekMesafe < 1.5f) ? 2.2f : 1.2f);
@@ -284,11 +271,9 @@ public class BalikMucadele : MonoBehaviour
             kancaEklemi.damper = 8f * anlikEtkiliCekisOrani;
         }
 
-        // 🎯 MEVZU BURASI: Balığın kafası sudan çıktıysa (araftaMi == true) kendi başına yönelemez ve ilerleyemez!
-        // Ne zaman ki kafası tekrar suya girer (araftaMi == false), o zaman yüzme/aksiyon motorları çalışır.
         if (araftaMi)
         {
-            // Kafa dışarıdayken sağa-sola kaymayı ve zıplamayı sönümle, kontrol tamamen oyuncuda olsun
+            
             rb.linearVelocity = Vector3.Lerp(rb.linearVelocity, Vector3.zero, 6f * Time.fixedDeltaTime);
         }
         else
@@ -307,7 +292,7 @@ public class BalikMucadele : MonoBehaviour
 
         if (misinaGergin)
         {
-            // Sadece kafası suyun içindeyken (!araftaMi) basıp kalama alabilir
+           
             if (!araftaMi)
             {
                 float fazGucCarpani = 1.0f;
@@ -593,7 +578,6 @@ public class BalikMucadele : MonoBehaviour
 
         Vector3 ileriYon;
 
-        // 🎯 ARAFTAYKEN (Kafası sudan çıktığında): Kafasını başka yöne çeviremez, kontrol oyuncudadır (oltaya bakar)!
         if (araftaMi && oltaUcu != null)
         {
             ileriYon = (oltaUcu.position - transform.position).normalized;
@@ -619,7 +603,6 @@ public class BalikMucadele : MonoBehaviour
 
         if (araftaMi)
         {
-            // Arafta (kafa dışarıda, kuyruk suda) dik durabilmesi için X açısını -85 dereceye kadar serbest bırak (Zıplamayı keser!)
             zAci = Mathf.Lerp(zAci, 0f, 6f * Time.fixedDeltaTime);
             rb.angularVelocity = Vector3.Lerp(rb.angularVelocity, Vector3.zero, 15f * Time.fixedDeltaTime);
             hedefXAci = Mathf.Clamp(hedefXAci, -85f, 25f);
@@ -659,7 +642,6 @@ public class BalikMucadele : MonoBehaviour
         float donusHizi = (aktifYuzuyor || araftaMi) ? 7f : 3f;
         Quaternion yumusakDonus = Quaternion.Slerp(rb.rotation, anaHedefRot, donusHizi * Time.fixedDeltaTime);
 
-        // 🎯 Araftayken de ara ara kafa atmaya devam eder
         float hedefKafaSallama = 0f;
         if ((aktifYuzuyor || araftaMi) && aktifCirpinmaSuresi > 0f)
         {
